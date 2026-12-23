@@ -4,7 +4,7 @@
 
   const api = window.M2PApi;
   const ui = window.M2PUI;
-  const runtime = { mode: "original", url: null, busy: false, seq: 0, blob: null };
+  const runtime = { mode: "original", url: null, busy: false, seq: 0, blob: null, emptyTitle: "", emptyDesc: "" };
 
   function elements() {
     return {
@@ -14,7 +14,26 @@
       pages: document.getElementById("preview-pages"),
       refresh: document.getElementById("preview-refresh"),
       download: document.getElementById("preview-download"),
+      open: document.getElementById("preview-open"),
+      chips: document.getElementById("preview-chips"),
+      emptyTitle: document.getElementById("preview-empty-title"),
+      emptyDesc: document.getElementById("preview-empty-desc"),
     };
+  }
+
+  /** 空态文案复位：失败提示会改写标题/描述，复位后恢复初始引导文案与能力提示 */
+  function restoreEmptyState() {
+    const el = elements();
+    if (el.emptyTitle) el.emptyTitle.textContent = runtime.emptyTitle;
+    if (el.emptyDesc) el.emptyDesc.textContent = runtime.emptyDesc;
+    if (el.chips) el.chips.hidden = false;
+  }
+
+  function showEmptyError(message) {
+    const el = elements();
+    if (el.emptyTitle) el.emptyTitle.textContent = "预览失败";
+    if (el.emptyDesc) el.emptyDesc.textContent = message;
+    if (el.chips) el.chips.hidden = true;
   }
 
   function setBusy(busy, message) {
@@ -53,6 +72,7 @@
     const opts = options || {};
     const el = elements();
     if (!opts.taskId || !opts.file) {
+      restoreEmptyState();
       el.empty.hidden = false;
       el.frame.hidden = true;
       el.pages.textContent = "— 页";
@@ -86,10 +106,8 @@
       setBusy(false);
       el.empty.hidden = false;
       el.frame.hidden = true;
-      const title = el.empty.querySelector(".preview-empty-title");
-      const desc = el.empty.querySelector(".preview-empty-desc");
-      if (title) title.textContent = "预览失败";
-      if (desc) desc.textContent = err.message || "无法生成预览，请稍后重试";
+      restoreEmptyState();
+      showEmptyError(err.message || "无法生成预览，请稍后重试");
       el.pages.textContent = "— 页";
       if (mode !== "original") ui.toast({ kind: "error", title: "预览失败", desc: err.message });
     } finally {
@@ -132,11 +150,28 @@
       });
     });
     const el = elements();
+    runtime.emptyTitle = el.emptyTitle ? el.emptyTitle.textContent : "";
+    runtime.emptyDesc = el.emptyDesc ? el.emptyDesc.textContent : "";
+    if (el.open) {
+      el.open.addEventListener("click", () => {
+        if (!runtime.url) {
+          ui.toast({ kind: "warning", title: "暂无可打开的预览" });
+          return;
+        }
+        window.open(runtime.url, "_blank", "noopener");
+      });
+    }
     el.refresh.addEventListener("click", () => {
       document.dispatchEvent(new CustomEvent("m2p:preview-request", { detail: { mode: runtime.mode, force: true } }));
     });
     el.download.addEventListener("click", download);
   }
 
-  window.M2PPreview = { init, render, setMode, currentMode, reset: () => { releaseUrl(); runtime.blob = null; setBusy(false); elements().empty.hidden = false; elements().frame.hidden = true; } };
+  window.M2PPreview = {
+    init,
+    render,
+    setMode,
+    currentMode,
+    reset: () => { releaseUrl(); runtime.blob = null; setBusy(false); restoreEmptyState(); elements().empty.hidden = false; elements().frame.hidden = true; },
+  };
 })();

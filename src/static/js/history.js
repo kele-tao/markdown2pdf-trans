@@ -5,19 +5,28 @@
   const api = window.M2PApi;
   const ui = window.M2PUI;
   const $ = (id) => document.getElementById(id);
+  const PAGE_SIZE = 50;
   let timer = null;
+  const paging = { offset: 0, total: 0, items: [] };
 
-  async function load() {
-    const params = { limit: 50, offset: 0 };
+  async function load(reset) {
+    const params = { limit: PAGE_SIZE, offset: reset === false ? paging.offset : 0 };
     const query = $("history-search").value.trim();
     const state = $("history-state").value;
     if (query) params.q = query;
     if (state) params.state = state;
     const body = $("history-body");
-    body.innerHTML = "";
+    if (reset !== false) {
+      body.innerHTML = "";
+      paging.offset = 0;
+      paging.items = [];
+    }
     try {
       const data = await api.listTasks(params);
-      render(data.items || []);
+      paging.total = data.total || 0;
+      paging.items = paging.items.concat(data.items || []);
+      paging.offset = paging.items.length;
+      render(paging.items);
     } catch (err) {
       ui.toast({ kind: "error", title: "无法加载历史任务", desc: err.message });
     }
@@ -28,6 +37,10 @@
     const empty = $("history-empty");
     ui.clear(body);
     empty.hidden = items.length > 0;
+    const meta = $("history-meta");
+    if (meta) meta.textContent = items.length ? "共 " + paging.total + " 个任务，已显示 " + items.length + " 个" : "";
+    const more = $("history-more");
+    if (more) more.hidden = items.length >= paging.total;
     items.forEach((task) => {
       const tr = document.createElement("tr");
 
@@ -110,11 +123,13 @@
   }
 
   function init() {
-    $("history-refresh").addEventListener("click", load);
-    $("history-state").addEventListener("change", load);
+    $("history-refresh").addEventListener("click", () => load());
+    $("history-state").addEventListener("change", () => load());
+    const more = $("history-more");
+    if (more) more.addEventListener("click", () => load(false));
     $("history-search").addEventListener("input", () => {
       clearTimeout(timer);
-      timer = setTimeout(load, 320);
+      timer = setTimeout(() => load(), 320);
     });
   }
 

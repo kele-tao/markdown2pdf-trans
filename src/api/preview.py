@@ -74,8 +74,9 @@ def preview_pdf(task_id: str):
     options = _as_options(data, task)
     started = time.perf_counter()
 
+    # 双语预览同样需要先翻译：原文与译文配对渲染（漏掉会导致「双语」模式静默退化成原文）
     translated_md = None
-    if mode == "translated":
+    if mode in ("translated", "bilingual"):
         translated_md = _translate_for_preview(task, markdown, options)
 
     try:
@@ -99,7 +100,7 @@ def preview_pdf(task_id: str):
         else:
             from tempfile import TemporaryDirectory
 
-            body = translated_md if (mode == "translated" and translated_md is not None) else markdown
+            body = translated_md if translated_md is not None else markdown
             with TemporaryDirectory() as tmp:
                 out = Path(tmp) / "preview.pdf"
                 render_markdown_to_pdf(

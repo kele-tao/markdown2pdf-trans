@@ -61,6 +61,7 @@ def task_status(task_id: str):
         error=task.error,
         result_url=task.result_url,
         counts=counts,
+        elapsed_ms=task.elapsed_ms(),
         files=[entry.to_dict() for entry in task.files],
         updated_at=task.updated_at,
     )

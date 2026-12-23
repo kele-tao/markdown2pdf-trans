@@ -264,13 +264,17 @@ class Task:
         done = sum(1 for f in self.files if f.state in ("success", "failed", "skipped"))
         return {"total": len(self.files), "done": done, "success": success, "failed": failed}
 
+    def elapsed_ms(self) -> int:
+        """任务已耗时（毫秒）：已开始的任务按 started_at 起算，结束态取 finished_at。"""
+        if not self.started_at:
+            return 0
+        end = self.finished_at or time.time()
+        return max(0, int((end - self.started_at) * 1000))
+
     # ------------------------------------------------------------ 序列化
     def summary(self) -> dict[str, Any]:
         counts = self.counts()
-        elapsed = 0
-        if self.started_at:
-            end = self.finished_at or time.time()
-            elapsed = int((end - self.started_at) * 1000)
+        elapsed = self.elapsed_ms()
         return {
             "id": self.id,
             "state": self.state.value,

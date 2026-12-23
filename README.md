@@ -6,6 +6,22 @@
 
 ---
 
+## 界面一览
+
+| 工作台：上传 → 配置 → 真实 PDF 预览 | 转换完成：进度 · 日志 · 结果摘要 |
+| --- | --- |
+| ![工作台](img/screenshot-workspace.png) | ![转换完成](img/screenshot-progress.png) |
+| 历史任务：持久化 · 搜索 · 重新下载 | 配置中心：AI 服务 · 运行环境自检 |
+| ![历史任务](img/screenshot-history.png) | ![配置中心](img/screenshot-settings.png) |
+
+深色主题：
+
+![深色主题](img/screenshot-dark.png)
+
+> 以上均为真实运行截图（离线演示模式 + 界面内「载入示例文档」，1440×900 视口）。
+
+---
+
 ## 一、它解决什么问题
 
 把一批 Markdown 文档（单篇或整包 ZIP）翻译成 6 种语言，并输出**排版达到正式出版物水准**的 PDF：
@@ -27,7 +43,7 @@ cp .env.example .env          # 可选：填入 AI_API_KEY；不填则进入离�
 python -m src.app             # 或 python main.py / python src/app.py
 ```
 
-打开 <http://127.0.0.1:5000>。
+打开 <http://127.0.0.1:5000>。**不用准备文件**：在工作台点「载入示例文档」，即可一键体验上传 → 配置 → 预览 → 转换 → 下载全流程。
 
 > **不需要 API Key 也能跑通全流程**：未配置密钥时自动进入「离线演示模式」，
 > 由本地 mock 翻译引擎完成切分、上下文、术语、结构校验与排版（不联网）。
@@ -58,9 +74,12 @@ Docker 镜像已内置 pandoc、Pango、HarfBuzz 与 Noto CJK / Noto Arabic 字�
 
 | 视图 | 能力 |
 | --- | --- |
-| **工作台** | 三步式：上传（拖拽 ZIP / 文件夹 / 单文件）→ 配置（语言、导出模式、双语版式、4 套主题、页面尺寸/方向/边距/字号/行距/颜色、封面目录页眉页码开关、术语表）→ 转换（实时总进度、当前文件、成功失败数、日志、暂停/继续/取消、单文件重试、下载） |
-| **历史任务** | 任务列表、状态、耗时、搜索过滤、重新下载、打开、删除 |
+| **工作台** | 三步式：上传（拖拽 ZIP / 文件夹 / 单文件，或一键「载入示例文档」）→ 配置（目标语言卡片、导出模式、双语版式、4 套主题、页面尺寸/方向/边距/字号/行距/颜色、封面目录页眉页码开关、术语表）→ 转换（实时总进度、当前文件、成功失败数、已用时、日志并支持一键复制、暂停/继续/取消、失败单文件/批量重试、结果摘要与下载；`Ctrl/Cmd + Enter` 直接开始） |
+| **历史任务** | 任务列表、状态、耗时、搜索过滤、状态筛选、总数与分页加载、重新下载、打开、删除 |
 | **配置中心** | AI 地址/密钥/模型/并发/超时可在界面修改，立即生效；密钥**只回显掩码**、不写日志；一键测试连接；运行环境与依赖自检 |
+
+右侧预览为**真实 PDF** 渲染结果，支持原文 / 译文 / 双语三种模式，可下载或在「新标签」中打开，
+并随配置改动（语言、主题、版式、文档要素）即时刷新。
 
 界面为**完全离线**实现：无 Google Fonts、无 CDN、无外部图标字体，图标为内联 SVG，
 支持深浅主题、1440 / 768 / 390 三档响应式、键盘可达与可见焦点。
@@ -86,18 +105,19 @@ Docker 镜像已内置 pandoc、Pango、HarfBuzz 与 Noto CJK / Noto Arabic 字�
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/health` | 健康检查（pandoc / weasyprint / 字体 / 数据目录 / AI 模式 / 任务统计） |
+| GET | `/api/meta` | 界面元数据（语言/导出模式/主题/限制/版本/内置示例文档） |
 | GET/PUT | `/api/settings` | 配置中心读取/更新（密钥仅掩码） |
 | POST | `/api/settings/test` | 测试 AI 连接 |
 | POST | `/api/uploads` | 上传（`type=zip|folder|file`） |
 | GET | `/api/tasks` | 任务列表（`limit/offset/state/q`） |
 | GET | `/api/tasks/<id>` | 任务详情（文件级状态、失败原因、可选操作） |
-| GET | `/api/tasks/<id>/status` | 轻量轮询（进度、计数、增量日志） |
+| GET | `/api/tasks/<id>/status` | 轻量轮询（进度、计数、已用时 `elapsed_ms`、增量日志） |
 | POST | `/api/tasks/<id>/start` | 启动（语言/模式/主题/术语表/文档要素） |
 | POST | `/api/tasks/<id>/pause|resume|cancel` | 暂停/继续/取消 |
 | POST | `/api/tasks/<id>/retry` | 重试失败文件（可指定单文件） |
 | GET | `/api/tasks/<id>/download` | 下载结果 ZIP |
 | DELETE | `/api/tasks/<id>` | 删除任务与产物 |
-| POST | `/api/tasks/<id>/preview` | 实时 PDF 预览（返回二进制，带 `X-Page-Count`） |
+| POST | `/api/tasks/<id>/preview` | 实时 PDF 预览（原文 / 译文 / 双语，返回二进制，带 `X-Page-Count`） |
 | POST | `/api/glossary/suggest` | 自动提取候选术语 |
 
 旧版根路径接口（`/prepare_upload`、`/start_conversion`、`/status/<id>`、`/download/<id>`、
@@ -116,7 +136,8 @@ src/
 ├── task_manager.py           任务状态机 + JSON 注册表持久化
 ├── uploads.py / file_utils.py / concurrency.py / translation_cache.py
 ├── templates/index.html      薄模板（页面骨架 + 内联 SVG 图标精灵）
-└── static/css|js             设计令牌 + 组件样式 + 8 个前端模块（零构建、零 CDN）
+├── static/css|js             设计令牌 + 组件样式 + 9 个前端模块（零构建、零 CDN）
+└── static/sample/demo.md     界面「载入示例文档」使用的内置样例（离线可用）
 ```
 
 设计原则：单文件 ≤ 600 行（`translation/glossary.py` 与 `pipeline/conversion.py` 接近上限，正在拆分）；
@@ -131,17 +152,20 @@ python -m pytest -q
 
 覆盖范围：
 
+覆盖范围（当前 152 个用例，`pytest -q` 全绿）：
+
 | 测试文件 | 覆盖 |
 | --- | --- |
 | `test_smoke.py` / `test_hardening.py` / `test_modules.py` | 旧链路冒烟、状态机、并发限流、上传安全、缓存 |
 | `test_translation_engine.py` | 长文切分、并发顺序、结构校验重试、取消、缓存、边界输入 |
 | `test_translation_parser.py` / `_glossary.py` / `_i18n.py` | Markdown 解析、术语、多语言与 RTL |
 | `test_api_contract.py` | 健康检查、配置中心（密钥不泄漏）、上传错误码、任务全流程、预览、术语、旧接口兼容、离线资源 |
+| `test_ui_contract.py` | 内置示例文档可用性、工作台控件契约、静态脚本与样式、双语预览确实渲染译文（回归）、状态轮询的 `elapsed_ms` |
 | `test_rendering.py` | 4 套主题完整性、页面尺寸/方向/边距、目录页码锚点、封面、RTL、图片内联、双语两种版式、大文档稳定性 |
 | `test_task_persistence.py` | 重启恢复、中断标记、损坏注册表容错、清理与删除、列表过滤 |
 | `test_samples_e2e.py` | 样例库（表格/代码/图片/脚注/公式）三种导出模式端到端 |
 
-端到端样例文档位于 `tests/fixtures/samples/`。
+端到端样例文档位于 `tests/fixtures/samples/`；界面「载入示例文档」使用的内置样例位于 `src/static/sample/demo.md`。
 
 ## 九、已知限制
 
@@ -156,8 +180,10 @@ python -m pytest -q
 - **并发模型**：单进程多线程（任务内按块并发）。多副本部署需要外置队列与共享存储，本期未做。
 - **Docker**：镜像已含 pandoc/Pango/HarfBuzz/Noto 字体并有 HEALTHCHECK，但本轮环境无 Docker daemon，
   未实机跑过 `docker compose up --build`（compose 语法与依赖清单已人工核对）。
-- **UI 自动化**：Playwright 走查目前是独立脚本（1440/768/390、深浅主题、无横向滚动、控制台零报错均已人工验证），
-  尚未纳入 pytest 用例。
+- **UI 自动化**：Playwright 走查目前是独立脚本（本轮用真实浏览器跑通：示例文档载入、语言卡切换、主题切换、
+  双语预览、转换完成、历史与配置中心；1440 视口、深浅主题、控制台零报错），尚未纳入 pytest 用例。
+- **预览开销**：预览按当前配置实时翻译并渲染 PDF，每次改动都会触发一次渲染；长文档连续改配置时预览会排队变慢，
+  结果仍是按最后一次配置生成。
 - **不做**：公网多租户、账号体系、计费、扫描件 OCR、Office 输入。
 
 ## 十、路线图

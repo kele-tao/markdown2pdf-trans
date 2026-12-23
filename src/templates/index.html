@@ -65,7 +65,7 @@
           <div class="card-head">
             <div>
               <div class="card-title">上传文档</div>
-              <div class="card-desc">支持 ZIP 批量、文件夹与单个 .md 文件</div>
+              <div class="card-desc">支持 ZIP / 文件夹 / 单文件</div>
             </div>
             <span class="header-spacer" style="flex:1 1 auto"></span>
             <div class="segmented" id="upload-type" role="group" aria-label="上传类型">
@@ -86,6 +86,13 @@
 
             <div id="upload-summary" class="field-hint" style="margin-top:12px" hidden></div>
             <div id="file-list" class="file-list" style="margin-top:12px" hidden></div>
+            <div class="upload-actions">
+              <button class="btn btn-sm" type="button" id="use-sample">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3v4m0 0-2-2m2 2 2-2"/><path d="M5 12h14v8H5z"/><path d="M9 16h6"/></svg>
+                载入示例文档
+              </button>
+              <span class="field-hint" id="sample-hint">不用准备文件，一键载入并查看完整流程效果</span>
+            </div>
           </div>
         </section>
 
@@ -98,20 +105,20 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="field-row">
-              <div class="field">
-                <label class="field-label" for="target-language">目标语言</label>
-                <select class="select" id="target-language"></select>
-              </div>
-              <div class="field">
-                <label class="field-label" for="export-mode">导出模式</label>
-                <select class="select" id="export-mode"></select>
-              </div>
+            <div class="field">
+              <span class="field-label" id="language-label">目标语言</span>
+              <div class="lang-grid" id="language-grid" role="radiogroup" aria-labelledby="language-label"></div>
+              <div class="field-hint" id="language-hint">阿拉伯语自动启用从右到左排版（RTL）。</div>
             </div>
 
             <div class="field">
-              <label class="field-label" for="bilingual-layout" id="bilingual-layout-field" hidden>双语版式</label>
-              <select class="select" id="bilingual-layout" hidden></select>
+              <label class="field-label" for="export-mode">导出模式</label>
+              <select class="select" id="export-mode"></select>
+            </div>
+
+            <div class="field" id="bilingual-layout-field" hidden>
+              <label class="field-label" for="bilingual-layout">双语版式</label>
+              <select class="select" id="bilingual-layout"></select>
             </div>
 
             <div class="field">
@@ -262,7 +269,10 @@
               <div class="stat"><div class="stat-value" id="stat-failed" style="color:var(--danger)">0</div><div class="stat-label">失败</div></div>
             </div>
             <div class="field" style="margin-top:16px">
-              <div class="field-label"><span>运行日志</span></div>
+              <div class="field-label">
+                <span>运行日志</span>
+                <button class="btn btn-sm btn-ghost" type="button" id="log-copy">复制日志</button>
+              </div>
               <div class="log-box" id="log-box" role="log" aria-live="polite"></div>
             </div>
           </div>
@@ -283,6 +293,7 @@
               <div class="card-desc" id="files-sub"></div>
             </div>
           </div>
+          <div class="result-summary" id="result-summary" hidden></div>
           <div class="card-body" style="padding:0">
             <div id="result-files"></div>
           </div>
@@ -299,6 +310,10 @@
           </div>
           <span class="header-spacer" style="flex:1 1 auto"></span>
           <span class="badge" id="preview-pages">— 页</span>
+          <button class="btn btn-sm btn-ghost" id="preview-open" type="button" title="在新标签页打开当前预览 PDF">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4l-8 8"/><path d="M18 14v5H5V6h5"/></svg>
+            新标签
+          </button>
           <button class="btn btn-sm" id="preview-refresh" type="button">
             <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
             刷新
@@ -311,8 +326,13 @@
             <span class="empty-icon" aria-hidden="true">
               <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M10 12h5M10 16h3"/></svg>
             </span>
-            <div class="preview-empty-title">上传文档后在此预览排版效果</div>
-            <div class="preview-empty-desc">预览为真实 PDF 渲染结果，包含封面、目录页码、页眉页脚，与最终交付完全一致。</div>
+            <div class="preview-empty-title" id="preview-empty-title">上传文档后在此预览排版效果</div>
+            <div class="preview-empty-desc" id="preview-empty-desc">预览为真实 PDF 渲染结果，包含封面、目录页码、页眉页脚，与最终交付完全一致。</div>
+            <div class="preview-chips" id="preview-chips">
+              <span class="chip">6 种语言 · 含阿拉伯语 RTL</span>
+              <span class="chip">4 套出版级主题</span>
+              <span class="chip">封面 · 目录页码 · 页眉页脚</span>
+            </div>
           </div>
           <div class="preview-loading" id="preview-loading" hidden>
             <div class="skeleton" style="width:64px;height:64px;border-radius:50%"></div>
@@ -340,6 +360,7 @@
         </select>
         <button class="btn" id="history-refresh" type="button">刷新</button>
       </div>
+      <div class="history-meta" id="history-meta"></div>
       <div class="card">
         <div class="table-scroll">
           <table class="table">
@@ -363,6 +384,9 @@
           <div class="empty-title">还没有历史任务</div>
           <div class="empty-desc">完成一次转换后，任务会持久化保存在这里，重启服务也不会丢失。</div>
         </div>
+      </div>
+      <div class="history-more">
+        <button class="btn" id="history-more" type="button" hidden>加载更多</button>
       </div>
     </section>
 

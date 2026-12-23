@@ -10,6 +10,8 @@ from ..config import (
     FONT_STACKS,
     LANGUAGES,
     PAGE_SIZES,
+    SAMPLE_DOC,
+    SAMPLE_DOC_PATH,
     THEME_PRESETS,
     TONE_OPTIONS,
 )
@@ -44,5 +46,6 @@ def meta():
         fonts=FONT_STACKS,
         page_sizes=PAGE_SIZES,
         limits={"max_upload_mb": MAX_UPLOAD_MB, "task_ttl_hours": TASK_TTL_SECONDS // 3600},
+        sample={**SAMPLE_DOC, "available": SAMPLE_DOC_PATH.is_file()},
         font_status=font_status(),
     )

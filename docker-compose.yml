@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Docker/Dockerfile
-    image: markdown2pdf-trans:4.0.0
+    image: markdown2pdf-trans:4.1.0
     container_name: m2p-trans
     ports:
       - "5000:5000"

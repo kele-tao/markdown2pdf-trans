@@ -56,10 +56,10 @@
       const health = await window.M2PApi.health();
       const badge = document.getElementById("ai-status");
       const mode = health.ai.mode;
-      badge.textContent = mode === "mock" ? "离线演示 · " + health.ai.model : "已连接 · " + health.ai.model;
+      badge.textContent = mode === "mock" ? "离线演示模式" : "已连接 · " + health.ai.model;
       badge.className = "badge badge-" + (mode === "mock" ? "warning" : "success") + " badge-dot";
       badge.title = mode === "mock"
-        ? "当前为离线演示模式：翻译由本地 mock 引擎完成，无需密钥"
+        ? "当前为离线演示模式：翻译由本地 mock 引擎完成，无需密钥；可在配置中心切换真实 AI 服务"
         : "真实 AI 服务已就绪";
     } catch (err) {
       const badge = document.getElementById("ai-status");

@@ -50,6 +50,23 @@
 }
 .preview-empty-title { font-size: var(--text-md); font-weight: 600; color: var(--text-secondary); }
 .preview-empty-desc { font-size: var(--text-sm); max-width: 360px; line-height: 1.6; }
+.preview-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--space-2);
+  max-width: 420px;
+}
+.chip {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+}
 
 /* ---------------------------------------------------------------- 进度 */
 .progress-head {
@@ -114,6 +131,21 @@
 .log-line[data-level="success"] .log-msg { color: #56d364; }
 
 /* ---------------------------------------------------------------- 结果文件 */
+.result-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+.result-stats { display: flex; align-items: center; gap: var(--space-5); flex-wrap: wrap; }
+.result-stat { display: flex; flex-direction: column; line-height: 1.3; }
+.result-stat strong { font-size: var(--text-md); font-weight: 650; font-variant-numeric: tabular-nums; }
+.result-stat span { font-size: var(--text-xs); color: var(--text-muted); }
+.result-actions { display: flex; align-items: center; gap: var(--space-2); }
 .result-file {
   display: flex;
   align-items: center;
@@ -299,6 +331,13 @@
 }
 .history-head h1 { font-size: var(--text-xl); }
 .history-head .header-spacer { flex: 1 1 auto; }
+.history-meta {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+  min-height: 1em;
+}
+.history-more { display: flex; justify-content: center; margin-top: var(--space-4); }
 
 .table {
   width: 100%;
@@ -363,6 +402,7 @@
   .nav-tab { flex: 0 0 auto; }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lang-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace { padding: var(--space-3); }
   .card-body { padding: var(--space-4); }

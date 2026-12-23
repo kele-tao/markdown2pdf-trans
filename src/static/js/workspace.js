@@ -11,6 +11,7 @@
     files: [],
     selectedFile: "",
     uploadType: "zip",
+    language: "English",
     theme: "default",
     glossary: [],
     polling: null,
@@ -24,14 +25,11 @@
   /* ------------------------------------------------------------ 元数据 */
   async function loadMeta() {
     state.meta = await api.meta();
-    const langSelect = $("target-language");
-    ui.clear(langSelect);
-    state.meta.languages.forEach((item) => {
-      const option = document.createElement("option");
-      option.value = item.code;
-      option.textContent = item.label;
-      langSelect.appendChild(option);
-    });
+    if (state.meta.languages && state.meta.languages.length) {
+      const allowed = state.meta.languages.map((item) => item.code);
+      if (!allowed.includes(state.language)) state.language = allowed[0];
+    }
+    renderLanguages();
     const modeSelect = $("export-mode");
     ui.clear(modeSelect);
     state.meta.export_modes.forEach((item) => {
@@ -67,6 +65,37 @@
     renderThemes();
   }
 
+  /* ------------------------------------------------------------ 语言卡 */
+  function renderLanguages() {
+    const grid = $("language-grid");
+    if (!grid) return;
+    ui.clear(grid);
+    (state.meta.languages || []).forEach((item) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "lang-card";
+      card.dataset.lang = item.code;
+      card.setAttribute("role", "radio");
+      card.setAttribute("aria-checked", String(item.code === state.language));
+      card.title = item.label;
+
+      const native = ui.el("span", "lang-native", item.native || item.code);
+      native.setAttribute("dir", "auto");
+      card.appendChild(native);
+      card.appendChild(ui.el("span", "lang-sub", String(item.label || "").split(" (")[0]));
+      if (item.rtl) card.appendChild(ui.el("span", "lang-tag", "RTL"));
+
+      card.addEventListener("click", () => {
+        if (card.disabled) return;
+        state.language = item.code;
+        grid.querySelectorAll(".lang-card").forEach((node) =>
+          node.setAttribute("aria-checked", String(node.dataset.lang === state.language)));
+        schedulePreview(true);
+      });
+      grid.appendChild(card);
+    });
+  }
+
   function renderThemes() {
     const grid = $("theme-grid");
     ui.clear(grid);
@@ -80,16 +109,24 @@
       card.setAttribute("aria-pressed", String(key === state.theme));
       card.title = theme.description || theme.name;
 
-      const swatch = document.createElement("div");
-      swatch.className = "theme-swatch";
-      [theme.heading_color, theme.accent_color || theme.link_color, theme.quote_bg_color, theme.code_bg].forEach((color) => {
-        const part = document.createElement("span");
-        part.style.background = color || "#eee";
-        swatch.appendChild(part);
-      });
+      // 迷你版式缩略：标题条 + 两行正文 + 强调色块，直观体现主题气质
+      const thumb = document.createElement("div");
+      thumb.className = "theme-thumb";
+      thumb.style.background = theme.quote_bg_color || "#f5f7fa";
+      const heading = ui.el("span", "theme-thumb-heading", "Aa");
+      heading.style.color = theme.heading_color || "#111418";
+      const lineA = ui.el("span", "theme-thumb-line");
+      const lineB = ui.el("span", "theme-thumb-line is-short");
+      const accent = ui.el("span", "theme-thumb-accent");
+      accent.style.background = theme.accent_color || theme.link_color || "#1f5fbf";
+      thumb.appendChild(heading);
+      thumb.appendChild(lineA);
+      thumb.appendChild(lineB);
+      thumb.appendChild(accent);
+
       const name = ui.el("div", "theme-card-name", theme.name || key);
       const desc = ui.el("div", "theme-card-desc", theme.description || "");
-      card.appendChild(swatch);
+      card.appendChild(thumb);
       card.appendChild(name);
       card.appendChild(desc);
       card.addEventListener("click", () => {
@@ -120,43 +157,47 @@
   }
 
   /* ------------------------------------------------------------ 上传 */
+  function configureInput() {
+    const input = $("file-input");
+    if (state.uploadType === "folder") {
+      input.setAttribute("webkitdirectory", "");
+      input.setAttribute("directory", "");
+      input.multiple = true;
+      input.accept = ".md";
+      $("dropzone-title").textContent = "点击选择或拖拽文件夹到此处";
+      $("dropzone-hint").textContent = "会保留子目录结构，仅处理 .md 文件";
+    } else if (state.uploadType === "file") {
+      input.removeAttribute("webkitdirectory");
+      input.removeAttribute("directory");
+      input.multiple = false;
+      input.accept = ".md";
+      $("dropzone-title").textContent = "点击选择或拖拽单个 .md 文件";
+      $("dropzone-hint").textContent = "支持 UTF-8 / GBK 编码";
+    } else {
+      input.removeAttribute("webkitdirectory");
+      input.removeAttribute("directory");
+      input.multiple = false;
+      input.accept = ".zip";
+      $("dropzone-title").textContent = "点击选择或拖拽 ZIP 到此处";
+      $("dropzone-hint").textContent = "ZIP 包内可含多级目录，仅处理 .md 文件";
+    }
+  }
+
+  function setUploadType(type) {
+    state.uploadType = type;
+    document.querySelectorAll("#upload-type button").forEach((node) =>
+      node.setAttribute("aria-pressed", String(node.dataset.type === type)));
+    configureInput();
+  }
+
   function setupUpload() {
     const input = $("file-input");
     const zone = $("dropzone");
     const typeGroup = $("upload-type");
 
     typeGroup.querySelectorAll("button").forEach((button) => {
-      button.addEventListener("click", () => {
-        state.uploadType = button.dataset.type;
-        typeGroup.querySelectorAll("button").forEach((node) => node.setAttribute("aria-pressed", String(node === button)));
-        configureInput();
-      });
+      button.addEventListener("click", () => setUploadType(button.dataset.type));
     });
-
-    function configureInput() {
-      if (state.uploadType === "folder") {
-        input.setAttribute("webkitdirectory", "");
-        input.setAttribute("directory", "");
-        input.multiple = true;
-        input.accept = ".md";
-        $("dropzone-title").textContent = "点击选择或拖拽文件夹到此处";
-        $("dropzone-hint").textContent = "会保留子目录结构，仅处理 .md 文件";
-      } else if (state.uploadType === "file") {
-        input.removeAttribute("webkitdirectory");
-        input.removeAttribute("directory");
-        input.multiple = false;
-        input.accept = ".md";
-        $("dropzone-title").textContent = "点击选择或拖拽单个 .md 文件";
-        $("dropzone-hint").textContent = "支持 UTF-8 / GBK 编码";
-      } else {
-        input.removeAttribute("webkitdirectory");
-        input.removeAttribute("directory");
-        input.multiple = false;
-        input.accept = ".zip";
-        $("dropzone-title").textContent = "点击选择或拖拽 ZIP 到此处";
-        $("dropzone-hint").textContent = "ZIP 包内可含多级目录，仅处理 .md 文件";
-      }
-    }
 
     configureInput();
 
@@ -231,7 +272,30 @@
     } catch (err) {
       ui.toast({ kind: "error", title: "上传失败", desc: err.message });
     } finally {
-      $("dropzone-title").textContent = state.uploadType === "folder" ? "点击选择或拖拽文件夹到此处" : state.uploadType === "file" ? "点击选择或拖拽单个 .md 文件" : "点击选择或拖拽 ZIP 到此处";
+      configureInput();
+    }
+  }
+
+  /* 载入内置示例文档：走与单文件上传完全相同的链路 */
+  async function useSample() {
+    const button = $("use-sample");
+    const sample = state.meta && state.meta.sample;
+    if (!sample || !sample.available) {
+      ui.toast({ kind: "warning", title: "示例文档不可用", desc: "请直接上传自己的 Markdown 文件" });
+      return;
+    }
+    button.disabled = true;
+    try {
+      const response = await fetch(sample.url, { cache: "no-store" });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const text = await response.text();
+      const file = new File([text], sample.filename || "sample.md", { type: "text/markdown" });
+      setUploadType("file");
+      await handleFiles([file]);
+    } catch (err) {
+      ui.toast({ kind: "error", title: "载入示例文档失败", desc: err.message });
+    } finally {
+      button.disabled = false;
     }
   }
 
@@ -283,7 +347,7 @@
       date: $("doc-date").value.trim(),
     };
     return {
-      target_language: $("target-language").value,
+      target_language: state.language,
       export_mode: $("export-mode").value,
       bilingual_layout: $("bilingual-layout").value,
       theme: state.theme,
@@ -306,10 +370,18 @@
   function syncConditionalFields() {
     const mode = $("export-mode").value;
     const isBilingual = mode === "bilingual";
-    $("bilingual-layout").hidden = !isBilingual;
     $("bilingual-layout-field").hidden = !isBilingual;
     const needsTranslate = mode !== "original";
-    $("target-language").disabled = !needsTranslate;
+    document.querySelectorAll("#language-grid .lang-card").forEach((card) => {
+      card.disabled = !needsTranslate;
+      card.classList.toggle("is-disabled", !needsTranslate);
+    });
+    const hint = $("language-hint");
+    if (hint) {
+      hint.textContent = needsTranslate
+        ? "阿拉伯语自动启用从右到左排版（RTL）。"
+        : "仅原文模式不翻译内容，无需选择目标语言。";
+    }
   }
 
   let previewTimer = null;
@@ -371,7 +443,7 @@
   }
 
   function setupConfigEvents() {
-    ["target-language", "export-mode", "bilingual-layout", "tone", "page-size", "page-orientation", "font-size", "line-height"].forEach((id) => {
+    ["export-mode", "bilingual-layout", "tone", "page-size", "page-orientation", "font-size", "line-height"].forEach((id) => {
       $(id).addEventListener("change", () => {
         syncConditionalFields();
         schedulePreview(true);
@@ -412,7 +484,7 @@
       const data = await api.suggestGlossary({
         task_id: state.taskId,
         file: state.selectedFile,
-        target_language: $("target-language").value,
+        target_language: state.language,
         max_terms: 30,
       });
       if (!data.terms || !data.terms.length) {
@@ -443,6 +515,8 @@
     setupUpload();
     setupConfigEvents();
     renderGlossary();
+    conversion().init();
+    $("use-sample").addEventListener("click", useSample);
     loadMeta().catch((err) => ui.toast({ kind: "error", title: "无法加载元数据", desc: err.message }));
     document.addEventListener("m2p:preview-request", () => schedulePreview(true));
     document.addEventListener("m2p:tasks-changed", () => {});
@@ -459,7 +533,7 @@
         $("card-progress").hidden = false;
         $("card-files").hidden = !(data.task.files || []).length;
         conversion().setStep(3);
-        conversion().renderResults(data.task.files || []);
+        conversion().renderResults(data.task.files || [], data.task);
         conversion().startPolling();
         document.dispatchEvent(new CustomEvent("m2p:show-view", { detail: { view: "workspace" } }));
       } catch (err) {

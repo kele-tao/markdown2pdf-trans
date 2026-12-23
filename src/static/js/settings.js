@@ -80,7 +80,7 @@
 
   function updateHeader(ai) {
     const badge = $("ai-status");
-    const label = ai.mode === "mock" ? "离线演示 · " + (ai.model || "mock") : "已连接 · " + (ai.model || "AI");
+    const label = ai.mode === "mock" ? "离线演示模式" : "已连接 · " + (ai.model || "AI");
     badge.textContent = label;
     badge.className = "badge badge-" + (ai.mode === "mock" ? "warning" : "success") + " badge-dot";
   }

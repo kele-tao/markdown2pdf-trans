@@ -23,7 +23,15 @@ FONT_DIR = Path(os.environ.get("M2P_FONT_DIR", BASE_DIR / "fonts")).resolve()
 for _p in (DATA_DIR, OUTPUT_DIR):
     _p.mkdir(parents=True, exist_ok=True)
 
-APP_VERSION = "4.0.0"
+APP_VERSION = "4.1.0"
+
+# 界面「载入示例文档」使用的内置样例（静态资源，随包分发，离线可用）
+SAMPLE_DOC = {
+    "filename": "m2p-demo.md",
+    "title": "示例文档：Markdown 多语言 PDF 交付指南",
+    "url": "/static/sample/demo.md",
+}
+SAMPLE_DOC_PATH = STATIC_DIR / "sample" / "demo.md"
 
 # -----------------------------------------------------------------------------
 # 限制
